@@ -63,11 +63,11 @@
                      value="<c:out value='${entry.link}' default='' />" />
             </div>
 
-            <c:if test="${not empty entry and not empty entry.image}">
+            <c:if test="${not empty entry and not empty entry.image and entry.image ne 'static/images/book.png'}">
               <div class="form-row">
                 <label>Current:</label>
                 <div class="image-preview">
-                  <img src="${pageContext.request.contextPath}/${entry.image}"
+                  <img src="/uploads/${entry.image}"
                        alt="Current image" />
                   <p>Upload a new image below to replace, or leave
                      empty to keep the current image.</p>

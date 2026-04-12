@@ -146,7 +146,7 @@ public class EntryServlet extends HttpServlet {
             }
 
             Part imagePart = request.getPart("image");
-            String imagePath = ImageUtil.uploadImage(imagePart, getServletContext());
+            String imagePath = ImageUtil.uploadImage(imagePart);
             if (imagePath == null) {
                 imagePath = "static/images/book.png";
             }
@@ -187,10 +187,10 @@ public class EntryServlet extends HttpServlet {
             }
 
             Part imagePart = request.getPart("image");
-            String imagePath = ImageUtil.uploadImage(imagePart, getServletContext());
+            String imagePath = ImageUtil.uploadImage(imagePart);
 
             if (imagePath != null) {
-                ImageUtil.deleteImage(existing.getImage(), getServletContext());
+                ImageUtil.deleteImage(existing.getImage());
             } else {
                 imagePath = existing.getImage();
             }

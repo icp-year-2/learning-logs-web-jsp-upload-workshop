@@ -55,9 +55,9 @@
                 </div>
 
                 <c:choose>
-                    <c:when test="${not empty entry.image}">
+                    <c:when test="${not empty entry.image and entry.image ne 'static/images/book.png'}">
                         <img class="photo"
-                             src="${pageContext.request.contextPath}/${entry.image}"
+                             src="/uploads/${entry.image}"
                              alt="Entry photo" />
                     </c:when>
                     <c:otherwise>

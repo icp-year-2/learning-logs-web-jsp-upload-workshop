@@ -47,7 +47,7 @@ Everything from the tutorial is provided complete:
 
 | # | File | What You'll Build |
 |---|------|-------------------|
-| 1 | `ImageUtil.java` | Add deleteImage() method to remove old files from disk |
+| 1 | `ImageUtil.java` | Add deleteImage() method to remove old files from external folder |
 | 2 | `EntryServlet.java` | Handle image on edit: upload new + delete old, or keep existing |
 | 3 | `entry-add-edit.jsp` | Add image preview showing current image when editing |
 | 4 | `entry-add.css` | Style the image preview and file input |
@@ -68,9 +68,9 @@ User clicks "Edit" on an entry
 
 Case A: User uploads NEW image
   1. getPart("image") -> Part with file data
-  2. ImageUtil.uploadImage() -> "photos/2025-04-12_newcat.jpg"
+  2. ImageUtil.uploadImage() -> "2025-04-12_newcat.jpg"
   3. ImageUtil.deleteImage(existing.getImage()) -> removes old file
-  4. entry.setImage("photos/2025-04-12_newcat.jpg")
+  4. entry.setImage("2025-04-12_newcat.jpg")
 
 Case B: User does NOT upload a new image
   1. getPart("image") -> Part with empty filename
@@ -103,6 +103,8 @@ entry-add-edit.jsp (when editing with existing image)
 learning-logs-web-jsp-upload-workshop/
 +-- README.md
 +-- pom.xml
++-- config/
+|   +-- uploads.xml                      (Tomcat context mapping for external uploads folder)
 +-- sql/
 |   +-- learninglog.sql                     (schema -- unchanged)
 |   +-- seed.sql                            (2 test users, 8 topics, 16 entries)
@@ -207,13 +209,13 @@ After completing all 5 TODOs, rebuild (`mvn clean package cargo:run`) and verify
 |---|------|-----------------|
 | 1 | Add entry with image | Works (from tutorial) — image uploads and displays |
 | 2 | Edit entry WITHOUT uploading new image | Existing image is preserved (not lost or replaced with fallback) |
-| 3 | Edit entry WITH a new image | New image uploads, old image deleted from photos/ folder |
+| 3 | Edit entry WITH a new image | New image uploads, old image deleted from ~/learning-logs-uploads/ |
 | 4 | Edit entry that has default book.png | book.png is NOT deleted (it's the shared fallback) |
 | 5 | Click Edit on entry with image | Preview section shows current image with help text |
 | 6 | Click Edit on entry without image | No preview section shown (c:if hides it) |
 | 7 | Click +New Entry | No preview section shown (no entry to preview) |
 | 8 | Check file input styling | No double border — clean appearance |
-| 9 | Check photos/ folder after replacing image | Old file gone, new file present |
+| 9 | Check ~/learning-logs-uploads/ after replacing image | Old file gone, new file present |
 | 10 | View ImageUtil.java source | Class has JavaDoc with @param, @return tags |
 | 11 | Delete an entry | Entry deleted (image file remains — bonus: could add cleanup) |
 | 12 | All other pages still work | Topics, login, register, search — no regressions |

@@ -15,7 +15,7 @@ Browser                    Servlet                     ImageUtil
 | <input type="file"|      |   .uploadImage()  |      |   unique filename |
 |  name="image">    |      |                   |      |   create dir      |
 +-------------------+      +-------------------+      |   write file      |
-                                                       |   return path     |
+                                                       |   return filename |
                                                        +-------------------+
 ```
 
@@ -50,7 +50,7 @@ public class EntryServlet extends HttpServlet {
 
     protected void doPost(...) {
         Part imagePart = request.getPart("image");
-        String imagePath = ImageUtil.uploadImage(imagePart, getServletContext());
+        String imagePath = ImageUtil.uploadImage(imagePart);
 
         if (imagePath == null) {
             imagePath = "static/images/book.png";  // fallback
@@ -65,36 +65,48 @@ public class EntryServlet extends HttpServlet {
 
 ```java
 public class ImageUtil {
-    public static String uploadImage(Part imagePart, ServletContext context) {
+    public static String uploadImage(Part imagePart) {
         // Validate filename
         // Validate extension (.jpg, .jpeg, .png)
         // Generate unique name with timestamp
-        // Get deployment folder path
-        // Create photos/ directory if needed
+        // Build external upload folder path
+        // Create directory if needed
         // Write file to disk
-        // Return relative path (e.g., "photos/2025-04-10T14-30-00_cat.jpg")
+        // Return just the filename (e.g., "2025-04-10T14-30-00_cat.jpg")
     }
 }
 ```
 
 ## File Storage Location
 
-Files are stored inside the deployment folder:
+Files are stored in an **external folder** outside the project:
 
 ```
-target/
-  cargo/
-    configurations/
-      tomcat10x/
-        webapps/
-          learning-logs/
-            photos/                 <- uploaded files go here
-              2025-04-10T14-30_cat.jpg
-            static/
-              images/book.png       <- fallback image
+~/learning-logs-uploads/            <- uploaded files go here
+  2025-04-10T14-30-00_cat.jpg
+  2025-04-10T15-00-00_dog.png
 ```
 
-**Important:** This is the deployment folder, not the source folder. Files here are deleted on `mvn clean`. Production apps use external storage (cloud bucket, dedicated uploads folder outside the app).
+This folder is located at `System.getProperty("user.home") + "/learning-logs-uploads/"` which resolves to:
+- **Mac/Linux:** `/Users/yourname/learning-logs-uploads/`
+- **Windows:** `C:\Users\yourname\learning-logs-uploads\`
+
+Files persist across `mvn clean` rebuilds because they are outside the project.
+
+### How Tomcat Serves External Files
+
+Tomcat uses a **Context mapping** to make the external folder accessible via URL:
+
+```xml
+<!-- config/uploads.xml -->
+<Context docBase="${user.home}/learning-logs-uploads" path="/uploads" />
+```
+
+This maps the external folder to the `/uploads` URL path. A file saved at `~/learning-logs-uploads/cat.jpg` is accessible at `http://localhost:9090/uploads/cat.jpg`.
+
+**Cargo plugin:** The `<configfiles>` section in pom.xml automatically copies `config/uploads.xml` to Tomcat's `conf/Catalina/localhost/` folder. No manual setup needed.
+
+**Smart Tomcat:** Copy `config/uploads.xml` to your Tomcat's `conf/Catalina/localhost/` folder.
 
 ## Unique Filename Strategy
 
@@ -107,26 +119,32 @@ Why? If two users upload files named `cat.jpg`, the timestamp prefix prevents na
 
 ## Displaying Uploaded Images
 
-In the JSP, the stored path is relative to the app root:
+In the JSP, uploaded images are served via the `/uploads` context:
 
 ```jsp
-<img src="${pageContext.request.contextPath}/${entry.image}" alt="Entry photo" />
+<img src="/uploads/${entry.image}" alt="Entry photo" />
 ```
 
 This resolves to something like:
 ```
-/learning-logs/photos/2025-04-10T14-30-00_cat.jpg
+/uploads/2025-04-10T14-30-00_cat.jpg
+```
+
+The fallback image (book.png) is still served from the app's static folder:
+
+```jsp
+<img src="${pageContext.request.contextPath}/static/images/book.png" alt="Default photo" />
 ```
 
 ## Database Storage
 
-The database stores the **relative file path** as a VARCHAR string — not the actual image bytes:
+The database stores **just the filename** as a VARCHAR string — not the full path or actual image bytes:
 
 ```sql
-INSERT INTO entries (title, text, image, ...) VALUES (?, ?, 'photos/2025-04-10_cat.jpg', ...)
+INSERT INTO entries (title, text, image, ...) VALUES (?, ?, '2025-04-10T14-30-00_cat.jpg', ...)
 ```
 
-No schema changes are needed. The `image` column previously stored a URL string; now it stores a file path string.
+No schema changes are needed. The `image` column previously stored a URL string; now it stores a filename.
 
 ## Fallback Image
 
@@ -142,8 +160,8 @@ The JSP uses `c:choose` to handle both cases:
 
 ```jsp
 <c:choose>
-    <c:when test="${not empty entry.image}">
-        <img src="${pageContext.request.contextPath}/${entry.image}" />
+    <c:when test="${not empty entry.image and entry.image ne 'static/images/book.png'}">
+        <img src="/uploads/${entry.image}" />
     </c:when>
     <c:otherwise>
         <img src="${pageContext.request.contextPath}/static/images/book.png" />

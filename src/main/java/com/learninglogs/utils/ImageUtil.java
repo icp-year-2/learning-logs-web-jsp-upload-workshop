@@ -1,6 +1,5 @@
 package com.learninglogs.utils;
 
-import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.Part;
 
 import java.io.File;
@@ -10,25 +9,24 @@ import java.time.LocalDateTime;
 /**
  * Utility class for handling image file uploads.
  *
- * <p>Provides methods to upload image files to the server's
- * deployment folder and delete previously uploaded images.
+ * <p>Provides methods to upload image files to an external
+ * folder and delete previously uploaded images.
  * Supported formats: JPG, JPEG, PNG.</p>
  *
- * <p><strong>Note:</strong> Files are stored in the deployment
- * folder (target/) and will be deleted on {@code mvn clean}.
- * Production applications should use external storage.</p>
+ * <p><strong>Note:</strong> Files are stored in
+ * {@code ~/learning-logs-uploads/} (outside the project).
+ * They persist across {@code mvn clean} rebuilds.</p>
  */
 public class ImageUtil {
 
     /**
-     * Saves an uploaded image file to the server's photos directory.
+     * Saves an uploaded image file to the external uploads folder.
      *
      * @param imagePart the file part from the multipart form submission
-     * @param context   the servlet context, used to resolve the deployment path
-     * @return the relative file path (e.g., "photos/2025-04-10_cat.jpg"),
+     * @return the filename (e.g., "2025-04-10_cat.jpg"),
      *         or {@code null} if the file is invalid or the upload fails
      */
-    public static String uploadImage(Part imagePart, ServletContext context) {
+    public static String uploadImage(Part imagePart) {
         String fileName = imagePart.getSubmittedFileName();
         if (fileName == null || fileName.isEmpty()) {
             return null;
@@ -41,18 +39,15 @@ public class ImageUtil {
 
         String uniqueName = LocalDateTime.now().toString().replace(":", "-") + "_" + fileName;
 
-        String storePath = context.getRealPath("");
-        String uploadFolder = "photos";
-        File uploadDir = new File(storePath + File.separator + uploadFolder);
+        String uploadPath = System.getProperty("user.home") + File.separator + "learning-logs-uploads";
+        File uploadDir = new File(uploadPath);
         if (!uploadDir.exists()) {
             uploadDir.mkdirs();
         }
 
-        String filePath = uploadFolder + File.separator + uniqueName;
-
         try {
-            imagePart.write(storePath + File.separator + filePath);
-            return filePath;
+            imagePart.write(uploadPath + File.separator + uniqueName);
+            return uniqueName;
         } catch (IOException e) {
             System.out.println("Error uploading image: " + e.getMessage());
             return null;
@@ -60,23 +55,22 @@ public class ImageUtil {
     }
 
     /**
-     * Deletes a previously uploaded image file from the server.
+     * Deletes a previously uploaded image file from the external folder.
      *
      * <p>Safely skips deletion if the path is null, empty, or points
      * to the default fallback image (static/images/book.png).</p>
      *
-     * @param imagePath the relative path of the image to delete
-     * @param context   the servlet context, used to resolve the deployment path
+     * @param imagePath the filename of the image to delete
      */
-    public static void deleteImage(String imagePath, ServletContext context) {
+    public static void deleteImage(String imagePath) {
         if (imagePath == null || imagePath.isEmpty()) {
             return;
         }
         if (imagePath.equals("static/images/book.png")) {
             return;
         }
-        String storePath = context.getRealPath("");
-        File file = new File(storePath + File.separator + imagePath);
+        String uploadPath = System.getProperty("user.home") + File.separator + "learning-logs-uploads";
+        File file = new File(uploadPath + File.separator + imagePath);
         if (file.exists()) {
             file.delete();
         }

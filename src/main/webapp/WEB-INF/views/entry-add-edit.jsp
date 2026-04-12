@@ -63,40 +63,17 @@
                      value="<c:out value='${entry.link}' default='' />" />
             </div>
 
-            <%-- ============================================================
-                 TODO 3: Add Image Preview When Editing
-                 ============================================================
-                 When editing an entry that already has an image, the user
-                 should see the CURRENT image before deciding whether to
-                 replace it.
-
-                 Add an image preview section BEFORE the file input. Use
-                 c:if to only show it when editing (entry exists and has
-                 an image):
-
-                   <c:if test="${not empty entry and not empty entry.image}">
-                     <div class="form-row">
-                       <label>Current:</label>
-                       <div class="image-preview">
-                         <img src="${pageContext.request.contextPath}/${entry.image}"
-                              alt="Current image" />
-                         <p>Upload a new image below to replace, or leave
-                            empty to keep the current image.</p>
-                       </div>
-                     </div>
-                   </c:if>
-
-                 This goes DIRECTLY ABOVE the existing image form-row
-                 (the one with <input type="file">).
-
-                 WHY show a preview: Without it, the user has no way to
-                 know what image is currently attached. The file input
-                 always starts empty — it doesn't "remember" the previous
-                 file. The preview gives visual feedback.
-
-                 NOTE: After this TODO, you'll need to style .image-preview
-                 in the CSS (TODO 4).
-                 ============================================================ --%>
+            <c:if test="${not empty entry and not empty entry.image}">
+              <div class="form-row">
+                <label>Current:</label>
+                <div class="image-preview">
+                  <img src="${pageContext.request.contextPath}/${entry.image}"
+                       alt="Current image" />
+                  <p>Upload a new image below to replace, or leave
+                     empty to keep the current image.</p>
+                </div>
+              </div>
+            </c:if>
             <div class="form-row">
               <label for="image">Image:</label>
               <input type="file" id="image" name="image" accept=".jpg,.jpeg,.png" />

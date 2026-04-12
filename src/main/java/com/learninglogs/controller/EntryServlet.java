@@ -159,47 +159,6 @@ public class EntryServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/entry?topicid=" + topicId);
         }
 
-        // ============================================================
-        // TODO 2: Handle Image Upload on Edit
-        // ============================================================
-        // The ADD action (above) already handles file upload. Now the
-        // EDIT action needs the same treatment, but with extra logic:
-        //
-        // When editing, the user might:
-        //   A) Upload a NEW image   -> save new, delete old
-        //   B) Not upload anything  -> keep the existing image
-        //
-        // Replace the current edit image handling:
-        //   String image = request.getParameter("image");
-        //   ...
-        //   entry.setImage(image);
-        //
-        // With this logic (after the validation block, before creating
-        // the new Entry object):
-        //
-        //   Part imagePart = request.getPart("image");
-        //   String imagePath = ImageUtil.uploadImage(imagePart, getServletContext());
-        //
-        //   if (imagePath != null) {
-        //       ImageUtil.deleteImage(existing.getImage(), getServletContext());
-        //   } else {
-        //       imagePath = existing.getImage();
-        //   }
-        //
-        // Then use imagePath instead of image:
-        //   entry.setImage(imagePath);
-        //
-        // WHY keep existing: If the user doesn't select a new file,
-        // uploadImage returns null. We should keep whatever image
-        // the entry already has — not replace it with the fallback.
-        //
-        // WHY delete old: If the user uploads a new image, the old
-        // file becomes orphaned on disk. deleteImage (TODO 1) cleans
-        // it up to prevent wasted storage.
-        //
-        // Also remove the line: String image = request.getParameter("image");
-        // (it's no longer needed — we use getPart instead)
-        // ============================================================
         else if ("edit".equals(action)) {
             int entryId;
             try {
@@ -216,8 +175,6 @@ public class EntryServlet extends HttpServlet {
             String title = request.getParameter("title");
             String text = request.getParameter("text");
             String link = request.getParameter("link");
-            String image = request.getParameter("image");
-
             if (title == null || title.trim().isEmpty()
                     || text == null || text.trim().isEmpty()) {
                 request.setAttribute("error", "Title and description are required.");
@@ -229,10 +186,19 @@ public class EntryServlet extends HttpServlet {
                 return;
             }
 
+            Part imagePart = request.getPart("image");
+            String imagePath = ImageUtil.uploadImage(imagePart, getServletContext());
+
+            if (imagePath != null) {
+                ImageUtil.deleteImage(existing.getImage(), getServletContext());
+            } else {
+                imagePath = existing.getImage();
+            }
+
             Entry entry = new Entry(title.trim(), text.trim(), topicId);
             entry.setId(entryId);
             entry.setLink(link);
-            entry.setImage(image);
+            entry.setImage(imagePath);
             entryDao.updateEntry(entry);
             SessionUtil.setAttribute(request, "success", "Entry updated successfully!");
             response.sendRedirect(request.getContextPath() + "/entry?topicid=" + topicId);

@@ -14,4 +14,4 @@
   Smart Tomcat: Copy this file to your Tomcat's conf/Catalina/localhost/
   folder, or add the Context element to your server.xml.
 -->
-<Context docBase="${user.home}/learning-logs-uploads" path="/uploads" />
+<Context docBase="${user.home}/learning-logs-uploads" />

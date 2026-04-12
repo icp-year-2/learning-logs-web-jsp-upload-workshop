@@ -78,7 +78,7 @@
                      <div class="form-row">
                        <label>Current:</label>
                        <div class="image-preview">
-                         <img src="/uploads/${entry.image}"
+                         <img src="${pageContext.request.contextPath}/uploads/${entry.image}"
                               alt="Current image" />
                          <p>Upload a new image below to replace, or leave
                             empty to keep the current image.</p>

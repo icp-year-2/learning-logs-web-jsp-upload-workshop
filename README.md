@@ -34,8 +34,9 @@ Everything from the tutorial is provided complete:
 | File input form | `entry-add-edit.jsp` with enctype + type="file" | Provided (from tutorial) |
 | Image display | `entry-list.jsp` with c:choose for img/fallback | Provided (from tutorial) |
 | Image CSS | `entry-list.css` with object-fit: cover | Provided (from tutorial) |
+| Image serving | `ImageServlet.java` serves uploads from external folder | Provided |
 | All other features | Templates, flash messages, auth, CRUD | Provided |
-| Reference files | 3 files on multipart config, Part API, upload pattern | Provided |
+| Reference files | 4 files on multipart config, Part API, upload pattern, ImageServlet | Provided |
 
 > **Study the tutorial's ADD handler** in EntryServlet.java to see how file upload works — then apply a similar pattern to the EDIT handler.
 
@@ -79,6 +80,20 @@ Case B: User does NOT upload a new image
   4. entry.setImage(existing.getImage()) -> unchanged
 ```
 
+### How Uploaded Images Are Served
+
+Uploaded images live **outside** the project in `~/learning-logs-uploads/`. The browser can't access this folder directly — `ImageServlet.java` (provided) bridges the gap:
+
+```
+Browser Request                          ImageServlet
+GET /learning-logs/uploads/cat.jpg  -->  Reads ~/learning-logs-uploads/cat.jpg
+                                    <--  Streams file bytes back with correct Content-Type
+```
+
+> **No external Tomcat config needed.** `ImageServlet` is part of the WAR file, so it works with Cargo, Smart Tomcat, and standalone Tomcat automatically.
+
+See `references/04-image-servlet.md` for a detailed explanation.
+
 ### Image Preview (Edit Form)
 
 ```
@@ -103,70 +118,70 @@ entry-add-edit.jsp (when editing with existing image)
 learning-logs-web-jsp-upload-workshop/
 +-- README.md
 +-- pom.xml
-+-- config/
-|   +-- uploads.xml                      (Tomcat context mapping for external uploads folder)
 +-- sql/
-|   +-- learninglog.sql                     (schema -- unchanged)
-|   +-- seed.sql                            (2 test users, 8 topics, 16 entries)
+|   +-- learninglog.sql                  (schema — unchanged)
+|   +-- seed.sql                         (2 test users, 8 topics, 16 entries)
 +-- references/
-|   +-- 01-multipart-config.md             (@MultipartConfig annotation)
-|   +-- 02-servlet-part-api.md             (Part interface methods)
-|   +-- 03-file-upload-pattern.md          (complete upload flow)
+|   +-- 01-multipart-config.md           (@MultipartConfig annotation)
+|   +-- 02-servlet-part-api.md           (Part interface methods)
+|   +-- 03-file-upload-pattern.md        (complete upload flow)
+|   +-- 04-image-servlet.md             (how ImageServlet serves uploaded files)
 +-- src/main/
     +-- java/com/learninglogs/
     |   +-- controller/
-    |   |   +-- EntryServlet.java          <- TODO 2: handle image on edit
-    |   |   +-- TopicServlet.java          (provided)
-    |   |   +-- LoginServlet.java          (provided)
-    |   |   +-- RegisterServlet.java       (provided)
-    |   |   +-- LogoutServlet.java         (provided)
+    |   |   +-- EntryServlet.java        <- TODO 2: handle image on edit
+    |   |   +-- TopicServlet.java        (provided)
+    |   |   +-- LoginServlet.java        (provided)
+    |   |   +-- RegisterServlet.java     (provided)
+    |   |   +-- LogoutServlet.java       (provided)
+    |   |   +-- ImageServlet.java        (provided — serves uploaded images at /uploads/*)
     |   |   +-- filter/
     |   |       +-- AuthenticationFilter.java (provided)
     |   +-- entity/
-    |   |   +-- Topic.java                 (provided)
-    |   |   +-- Entry.java                 (provided)
-    |   |   +-- User.java                  (provided)
+    |   |   +-- Topic.java               (provided)
+    |   |   +-- Entry.java               (provided)
+    |   |   +-- User.java                (provided)
     |   +-- dao/
-    |   |   +-- TopicDao.java              (provided)
-    |   |   +-- TopicDaoImpl.java          (provided)
-    |   |   +-- EntryDao.java              (provided)
-    |   |   +-- EntryDaoImpl.java          (provided)
-    |   |   +-- UserDao.java               (provided)
-    |   |   +-- UserDaoImpl.java           (provided)
+    |   |   +-- TopicDao.java            (provided)
+    |   |   +-- TopicDaoImpl.java        (provided)
+    |   |   +-- EntryDao.java            (provided)
+    |   |   +-- EntryDaoImpl.java        (provided)
+    |   |   +-- UserDao.java             (provided)
+    |   |   +-- UserDaoImpl.java         (provided)
     |   +-- utils/
-    |       +-- ImageUtil.java             <- TODO 1: deleteImage(), TODO 5: JavaDoc
-    |       +-- SessionUtil.java           (provided)
-    |       +-- CookieUtil.java            (provided)
-    |       +-- DatabaseConnection.java    (provided)
-    |       +-- ValidationUtil.java        (provided)
-    |       +-- PasswordUtil.java          (provided)
+    |       +-- ImageUtil.java           <- TODO 1: deleteImage(), TODO 5: JavaDoc
+    |       +-- SessionUtil.java         (provided)
+    |       +-- CookieUtil.java          (provided)
+    |       +-- DatabaseConnection.java  (provided)
+    |       +-- ValidationUtil.java      (provided)
+    |       +-- PasswordUtil.java        (provided)
     +-- webapp/
-        +-- error404.jsp                   (provided)
+        +-- error404.jsp                 (provided)
         +-- static/
         |   +-- css/
-        |   |   +-- entry-add.css          <- TODO 4: image preview + file input styles
-        |   |   +-- entry-list.css         (provided -- with image styles from tutorial)
-        |   |   +-- main.css               (provided)
-        |   |   +-- topic-list.css         (provided)
-        |   |   +-- topic-add.css          (provided)
-        |   |   +-- auth.css               (provided)
-        |   |   +-- error.css              (provided)
-        |   +-- images/book.png            (fallback image)
+        |   |   +-- entry-add.css        <- TODO 4: image preview + file input styles
+        |   |   +-- entry-list.css       (provided — with image styles from tutorial)
+        |   |   +-- main.css             (provided)
+        |   |   +-- topic-list.css       (provided)
+        |   |   +-- topic-add.css        (provided)
+        |   |   +-- auth.css             (provided)
+        |   |   +-- error.css            (provided)
+        |   +-- images/book.png          (fallback image)
         |   +-- js/.gitkeep
         +-- WEB-INF/
-            +-- templates/                 (all provided)
+            +-- templates/               (all provided)
             |   +-- head.jsp
             |   +-- header.jsp
             |   +-- nav.jsp
             |   +-- footer.html
             +-- views/
-            |   +-- entry-add-edit.jsp     <- TODO 3: image preview when editing
-            |   +-- entry-list.jsp         (provided -- with image display from tutorial)
-            |   +-- topic-list.jsp         (provided)
-            |   +-- topic-add-edit.jsp     (provided)
-            |   +-- login.jsp              (provided)
-            |   +-- register.jsp           (provided)
-            +-- web.xml                    (provided)
+            |   +-- entry-add-edit.jsp   <- TODO 3: image preview when editing
+            |   +-- entry-list.jsp       (provided — with image display from tutorial)
+            |   +-- topic-list.jsp       (provided)
+            |   +-- topic-add-edit.jsp   (provided)
+            |   +-- login.jsp            (provided)
+            |   +-- register.jsp         (provided)
+            +-- web.xml                  (provided)
 ```
 
 ---
@@ -183,17 +198,28 @@ learning-logs-web-jsp-upload-workshop/
 ## Getting Started
 
 ### 1. Set Up the Database
+
 Open phpMyAdmin (`http://localhost/phpmyadmin`) and run:
-1. `sql/learninglog.sql` -- creates the schema
-2. `sql/seed.sql` -- adds sample data (2 users + topics + entries)
+1. `sql/learninglog.sql` — creates the schema
+2. `sql/seed.sql` — adds sample data (2 users + topics + entries)
 
 ### 2. Build and Run
+
+**Option A — Cargo Plugin (recommended for first time):**
 ```bash
 mvn clean package cargo:run
 ```
+Access at `http://localhost:9090/learning-logs/topic`
 
-### 3. Access the App
-Open `http://localhost:9090/learning-logs/topic`
+**Option B — Smart Tomcat (IntelliJ IDEA):**
+1. Install the "Smart Tomcat" plugin in IntelliJ
+2. Configure a run configuration pointing to your local Tomcat installation
+3. Set context path to `/learning-logs`
+4. Run the application
+
+> **No extra Tomcat config needed.** The `ImageServlet` inside the app handles serving uploaded images. You don't need to copy any XML files or modify `server.xml`.
+
+### 3. Before vs After
 
 **Before completing the TODOs:** Adding entries with images works (from tutorial). Editing entries loses the image (edit handler still uses getParameter). No image preview on edit form. No JavaDoc on ImageUtil.
 
@@ -203,7 +229,7 @@ Open `http://localhost:9090/learning-logs/topic`
 
 ## Test Cases
 
-After completing all 5 TODOs, rebuild (`mvn clean package cargo:run`) and verify:
+After completing all 5 TODOs, rebuild and verify:
 
 | # | Test | Expected Result |
 |---|------|-----------------|
@@ -222,6 +248,49 @@ After completing all 5 TODOs, rebuild (`mvn clean package cargo:run`) and verify
 
 ---
 
+## Key Learning Points
+
+### 1. Edit vs Add: Why the Logic Differs
+
+```java
+// ADD — simple: upload or fallback
+String imagePath = ImageUtil.uploadImage(imagePart);
+if (imagePath == null) {
+    imagePath = "static/images/book.png";  // fallback
+}
+
+// EDIT — must handle existing image
+String imagePath = ImageUtil.uploadImage(imagePart);
+if (imagePath != null) {
+    ImageUtil.deleteImage(existing.getImage());  // clean up old file
+} else {
+    imagePath = existing.getImage();  // keep what's there
+}
+```
+
+Add always starts fresh. Edit must decide: replace or keep? And if replacing, the old file should be deleted to avoid orphaned files filling up disk space.
+
+### 2. Why Guard Against Deleting the Fallback
+
+```java
+public static void deleteImage(String imagePath) {
+    if (imagePath.equals("static/images/book.png")) return;  // don't delete!
+    // ...
+}
+```
+
+`book.png` is a shared resource inside the project, not an uploaded file. If you delete it, ALL entries without images lose their fallback. The guard ensures only uploaded files (in `~/learning-logs-uploads/`) get deleted.
+
+### 3. Image Preview UX Pattern
+
+Showing the current image when editing is standard UX practice. Without it, the user has no way to know what image is currently attached — the `<input type="file">` always starts empty; it doesn't "remember" the previous file. The preview gives visual feedback and clear instructions.
+
+### 4. Why JavaDoc Matters
+
+JavaDoc is how Java developers document APIs. It generates browsable HTML documentation and appears in IDE tooltips. Good JavaDoc explains **what** a method does, **what** each parameter means, and **what** the return value represents — not **how** the code works internally.
+
+---
+
 ## Troubleshooting
 
 | Problem | Cause | Fix |
@@ -234,5 +303,18 @@ After completing all 5 TODOs, rebuild (`mvn clean package cargo:run`) and verify
 | Old images not deleted | deleteImage() not implemented | Complete TODO 1 in ImageUtil |
 | book.png disappears | deleteImage doesn't check for default | Add the book.png guard (included in TODO 1) |
 | File input looks ugly with border | Default form-row styling | Add `input[type="file"]` override (TODO 4) |
+| Images work with Cargo but not Smart Tomcat | Not an issue — `ImageServlet` handles both | Restart Smart Tomcat; no extra config needed |
 
-*Informatics College Pokhara -- Java Programming By Sandesh Hamal*
+---
+
+## Running with Different Tomcat Setups
+
+| Setup | How Images Are Served | Extra Config Needed? |
+|-------|----------------------|---------------------|
+| **Cargo Plugin** (`mvn cargo:run`) | `ImageServlet` inside the app | None |
+| **Smart Tomcat** (IntelliJ plugin) | `ImageServlet` inside the app | None |
+| **Standalone Tomcat** | `ImageServlet` inside the app | None |
+
+The `ImageServlet` is part of the WAR file, so it works everywhere automatically. No external Tomcat configuration needed.
+
+*Informatics College Pokhara — Java Programming By Sandesh Hamal*

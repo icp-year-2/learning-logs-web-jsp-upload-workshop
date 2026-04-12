@@ -36,7 +36,7 @@ Browser                    Servlet                     ImageUtil
 Key attributes:
 - `enctype="multipart/form-data"` — tells the browser to encode files as binary data
 - `type="file"` — shows a file picker dialog
-- `accept=".jpg,.jpeg,.png"` — browser-side hint (not enforced)
+- `accept=".jpg,.jpeg,.png"` — browser-side hint (not enforced server-side)
 
 ### 2. Servlet
 
@@ -93,20 +93,26 @@ This folder is located at `System.getProperty("user.home") + "/learning-logs-upl
 
 Files persist across `mvn clean` rebuilds because they are outside the project.
 
-### How Tomcat Serves External Files
+### How Uploaded Images Are Served
 
-Tomcat uses a **Context mapping** to make the external folder accessible via URL:
+`ImageServlet` (provided) serves files from the external folder via the `/uploads/*` URL pattern:
 
-```xml
-<!-- config/uploads.xml -->
-<Context docBase="${user.home}/learning-logs-uploads" path="/uploads" />
+```
+Browser                              ImageServlet
+GET /learning-logs/uploads/cat.jpg   Reads ~/learning-logs-uploads/cat.jpg
+                                     Streams file bytes back with Content-Type header
 ```
 
-This maps the external folder to the `/uploads` URL path. A file saved at `~/learning-logs-uploads/cat.jpg` is accessible at `http://localhost:9090/uploads/cat.jpg`.
+The servlet:
+1. Extracts the filename from the URL
+2. Reads the file from `~/learning-logs-uploads/`
+3. Checks that the file is inside the uploads folder (security)
+4. Sets the `Content-Type` header (e.g., `image/jpeg`)
+5. Streams the bytes to the browser
 
-**Cargo plugin:** The `<configfiles>` section in pom.xml automatically copies `config/uploads.xml` to Tomcat's `conf/Catalina/localhost/` folder. No manual setup needed.
+> **No external Tomcat config needed.** `ImageServlet` is part of the app, so it works with Cargo, Smart Tomcat, and standalone Tomcat automatically.
 
-**Smart Tomcat:** Copy `config/uploads.xml` to your Tomcat's `conf/Catalina/localhost/` folder.
+See `references/04-image-servlet.md` for a detailed explanation of how `ImageServlet` works.
 
 ## Unique Filename Strategy
 
@@ -119,18 +125,20 @@ Why? If two users upload files named `cat.jpg`, the timestamp prefix prevents na
 
 ## Displaying Uploaded Images
 
-In the JSP, uploaded images are served via the `/uploads` context:
+In the JSP, uploaded images are served via the `ImageServlet`:
 
 ```jsp
-<img src="/uploads/${entry.image}" alt="Entry photo" />
+<img src="${pageContext.request.contextPath}/uploads/${entry.image}" alt="Entry photo" />
 ```
 
 This resolves to something like:
 ```
-/uploads/2025-04-10T14-30-00_cat.jpg
+/learning-logs/uploads/2025-04-10T14-30-00_cat.jpg
 ```
 
-The fallback image (book.png) is still served from the app's static folder:
+> **Always use `${pageContext.request.contextPath}`** — without it, the URL won't include the app's context path and the request won't reach `ImageServlet`.
+
+The fallback image (book.png) is served from the app's static folder:
 
 ```jsp
 <img src="${pageContext.request.contextPath}/static/images/book.png" alt="Default photo" />
@@ -161,10 +169,31 @@ The JSP uses `c:choose` to handle both cases:
 ```jsp
 <c:choose>
     <c:when test="${not empty entry.image and entry.image ne 'static/images/book.png'}">
-        <img src="/uploads/${entry.image}" />
+        <img src="${pageContext.request.contextPath}/uploads/${entry.image}" />
     </c:when>
     <c:otherwise>
         <img src="${pageContext.request.contextPath}/static/images/book.png" />
     </c:otherwise>
 </c:choose>
 ```
+
+## Edit Handler: Image Replacement
+
+When editing an entry, the user may or may not upload a new image:
+
+```java
+Part imagePart = request.getPart("image");
+String imagePath = ImageUtil.uploadImage(imagePart);
+
+if (imagePath != null) {
+    // New image uploaded — delete the old file from disk
+    ImageUtil.deleteImage(existing.getImage());
+} else {
+    // No new image — keep the existing one
+    imagePath = existing.getImage();
+}
+
+entry.setImage(imagePath);
+```
+
+`deleteImage()` removes the old file from `~/learning-logs-uploads/` to prevent orphaned files from accumulating. It skips the default fallback image (`static/images/book.png`) since that's a project resource, not an uploaded file.

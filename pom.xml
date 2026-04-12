@@ -81,14 +81,14 @@
                         <properties>
                             <cargo.servlet.port>${cargo.servlet.port}</cargo.servlet.port>
                         </properties>
+                        <configfiles>
+                            <configfile>
+                                <file>${project.basedir}/config/uploads.xml</file>
+                                <todir>conf/Catalina/localhost</todir>
+                                <tofile>uploads.xml</tofile>
+                            </configfile>
+                        </configfiles>
                     </configuration>
-                    <configfiles>
-                        <configfile>
-                            <file>${project.basedir}/config/uploads.xml</file>
-                            <todir>conf/Catalina/localhost</todir>
-                            <tofile>uploads.xml</tofile>
-                        </configfile>
-                    </configfiles>
                     <deployables>
                         <deployable>
                             <groupId>${project.groupId}</groupId>

@@ -177,6 +177,17 @@ The JSP uses `c:choose` to handle both cases:
 </c:choose>
 ```
 
+> **What does `ne` mean?** `ne` is the EL (Expression Language) operator for **"not equal"** — equivalent to `!=` in Java. EL provides word-based comparison operators because `<` and `>` conflict with HTML/XML tags:
+>
+> | EL Operator | Java Equivalent | Meaning |
+> |-------------|-----------------|---------|
+> | `eq` | `==` | equals |
+> | `ne` | `!=` | not equal |
+> | `lt` | `<` | less than |
+> | `gt` | `>` | greater than |
+> | `le` | `<=` | less than or equal |
+> | `ge` | `>=` | greater than or equal |
+
 ## Edit Handler: Image Replacement
 
 When editing an entry, the user may or may not upload a new image:

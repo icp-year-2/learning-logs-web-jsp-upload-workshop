@@ -54,9 +54,9 @@ public class ImageServlet extends HttpServlet {
 ## How It Maps to URLs
 
 ```
-Request URL                                    File Served
-/learning-logs/uploads/cat.jpg            -->  ~/learning-logs-uploads/cat.jpg
-/learning-logs/uploads/2025-04-10_dog.png -->  ~/learning-logs-uploads/2025-04-10_dog.png
+Request URL                                                File Served
+/learning-logs/uploads/2025-04-10T14-30-00_cat.jpg    -->  ~/learning-logs-uploads/2025-04-10T14-30-00_cat.jpg
+/learning-logs/uploads/2025-04-10T15-00-00_dog.png    -->  ~/learning-logs-uploads/2025-04-10T15-00-00_dog.png
 ```
 
 The `/learning-logs` part is the app's context path. The `/uploads/*` part is what `ImageServlet` handles.
@@ -79,22 +79,50 @@ This works with the **Cargo plugin** but has problems:
 
 ## Security: Path Traversal Prevention
 
-Without the security check, an attacker could request:
+Without the security check, an attacker could craft a URL that escapes the uploads folder and reads any file on the server:
+
 ```
-/uploads/../../etc/passwd
+GET /learning-logs/uploads/../../etc/passwd
 ```
 
-This would resolve to a file outside the uploads folder. The canonical path check prevents this:
+Here's what happens step by step **without** the check:
 
 ```java
-// file = new File(uploadPath, "../../etc/passwd")
-// file.getCanonicalPath() = "/etc/passwd"
-// uploadPath canonical    = "/Users/you/learning-logs-uploads"
-// "/etc/passwd".startsWith("/Users/you/learning-logs-uploads") = false
-// -> 403 Forbidden
+// 1. ImageServlet extracts the filename from the URL path
+String filename = "../../etc/passwd";
+
+// 2. Builds a File pointing into the uploads folder
+File file = new File("/Users/rocco/learning-logs-uploads", "../../etc/passwd");
+
+// 3. Java resolves the ".." segments — the path escapes the uploads folder
+file.getCanonicalPath()  →  "/etc/passwd"
+
+// 4. Without any check, the servlet would read /etc/passwd and stream it to the attacker
 ```
 
-`getCanonicalPath()` resolves `..` and symlinks to the actual path, then we check that the result is still inside the uploads folder.
+The canonical path check in `ImageServlet` catches this:
+
+```java
+// file.getCanonicalPath() = "/etc/passwd"
+// uploads folder canonical = "/Users/rocco/learning-logs-uploads"
+//
+// "/etc/passwd".startsWith("/Users/rocco/learning-logs-uploads") = false
+// → 403 Forbidden — request blocked
+```
+
+And for a legitimate request, it passes:
+
+```java
+// GET /learning-logs/uploads/2025-04-10T14-30-00_cat.jpg
+//
+// file.getCanonicalPath() = "/Users/rocco/learning-logs-uploads/2025-04-10T14-30-00_cat.jpg"
+// uploads folder canonical = "/Users/rocco/learning-logs-uploads"
+//
+// "/Users/rocco/.../2025-04-10T14-30-00_cat.jpg".startsWith("/Users/rocco/...") = true
+// → 200 OK — file served normally
+```
+
+`getCanonicalPath()` resolves `..` segments and symlinks to the real absolute path. By comparing it against the uploads folder's canonical path, the servlet ensures the requested file is actually inside that folder — no matter what tricks the URL contains.
 
 ## Content-Type Detection
 
